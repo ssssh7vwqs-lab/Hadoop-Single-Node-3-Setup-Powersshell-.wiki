@@ -180,7 +180,7 @@ Make sure inbound rules allow:
 
 Protocol	Port	Source
 TCP	8088	0.0.0.0/0 (or your IP)
-curl http://54.176.77.46:8088
+curl http://publicip:8088
 sudo ufw status
 sudo ufw enable
 sudo ufw allow 8088/tcp
