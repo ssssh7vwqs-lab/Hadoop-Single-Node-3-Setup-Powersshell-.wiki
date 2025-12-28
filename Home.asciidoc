@@ -1,0 +1,196 @@
+Absolutely! Here's your entire Hadoop Single Node 3 Setup Guide in a clean, readable format that you can copy directly into Word:
+
+Hadoop Single Node 3 Setup - Powershell Wiki
+1. Get EC2 Details
+2. Get Public IPv4 Address from Running Instance
+3. Make Sure Inbound Settings
+4. Hadoop Web UIs
+
+9870 → NameNode
+
+8088 → ResourceManager
+
+5. Connect to EC2
+ssh -i /path/to/key.pem ubuntu@<EC2_PUBLIC_IP>
+
+6. System Updates
+sudo apt update && sudo apt upgrade -y
+sudo apt install -y openjdk-8-jdk ssh rsync wget nano
+
+7. Check Java
+java -version
+# Should output Java 1.8.x (compatible as per Ubuntu version)
+
+8. Create Hadoop User
+sudo adduser hduser
+sudo usermod -aG sudo hduser
+su - hduser
+
+9. Set Up Passwordless SSH
+ssh-keygen -t rsa -P ""
+cat ~/.ssh/id_rsa.pub >> ~/.ssh/authorized_keys
+chmod 600 ~/.ssh/authorized_keys
+ssh localhost
+
+10. Download Hadoop
+
+Option A: Using wget
+
+wget https://downloads.apache.org/hadoop/common/hadoop-3.4.2/hadoop-3.4.2.tar.gz
+tar -xvzf hadoop-3.4.2.tar.gz
+mv hadoop-3.4.2 ~/hadoop
+
+
+Option B: Using curl
+
+curl -O https://downloads.apache.org/hadoop/common/hadoop-3.4.2/hadoop-3.4.2.tar.gz
+tar -xvzf hadoop-3.4.2.tar.gz
+mv hadoop-3.4.2 ~/hadoop
+
+
+Option C: Using Git / Hadoop Source
+
+sudo apt install -y git maven
+git clone https://github.com/apache/hadoop.git
+cd hadoop
+git checkout branch-3.4
+mvn package -Pdist,native -DskipTests -Dtar
+# After build, the distribution tar will be in hadoop-dist/target/
+
+
+Option D: Using aria2c for faster download
+
+sudo apt install -y aria2
+aria2c -x 16 -s 16 https://downloads.apache.org/hadoop/common/hadoop-3.4.2/hadoop-3.4.2.tar.gz
+tar -xvzf hadoop-3.4.2.tar.gz
+mv hadoop-3.4.2 ~/hadoop
+
+11. Set Environment Variables
+
+Add to ~/.bashrc:
+
+export HADOOP_HOME=~/hadoop
+export HADOOP_INSTALL=$HADOOP_HOME
+export PATH=$PATH:$HADOOP_HOME/sbin:$HADOOP_HOME/bin
+export JAVA_HOME=/usr/lib/jvm/java-8-openjdk-amd64
+source ~/.bashrc
+
+12. Configure Hadoop
+
+A) core-site.xml
+
+<configuration>
+  <property>
+    <name>fs.defaultFS</name>
+    <value>hdfs://localhost:9000</value>
+  </property>
+</configuration>
+
+
+B) hdfs-site.xml
+
+<configuration>
+  <property>
+    <name>dfs.replication</name>
+    <value>1</value>
+  </property>
+  <property>
+    <name>dfs.namenode.name.dir</name>
+    <value>file:///home/hduser/hadoopdata/hdfs/namenode</value>
+  </property>
+  <property>
+    <name>dfs.datanode.data.dir</name>
+    <value>file:///home/hduser/hadoopdata/hdfs/datanode</value>
+  </property>
+</configuration>
+
+
+C) mapred-site.xml
+
+cp mapred-site.xml.template mapred-site.xml
+nano mapred-site.xml
+
+
+Add:
+
+<configuration>
+  <property>
+    <name>mapreduce.framework.name</name>
+    <value>yarn</value>
+  </property>
+</configuration>
+
+
+D) yarn-site.xml
+
+<configuration>
+  <property>
+    <name>yarn.nodemanager.aux-services</name>
+    <value>mapreduce_shuffle</value>
+  </property>
+</configuration>
+
+13. Format HDFS
+hdfs namenode -format
+
+14. Start Hadoop
+start-dfs.sh
+start-yarn.sh
+jps
+
+
+Must see:
+
+NameNode
+
+DataNode
+
+SecondaryNameNode
+
+ResourceManager
+
+NodeManager
+
+Jps
+
+15. Test Hadoop
+hdfs dfs -mkdir /user
+hdfs dfs -mkdir /user/hduser
+hdfs dfs -ls /
+
+16. Hadoop File System Commands
+# Create directories in HDFS
+hdfs dfs -mkdir /user
+hdfs dfs -mkdir /user/hduser
+
+# List root directory
+hdfs dfs -ls /
+
+# Copy a local file to HDFS
+echo "Hello Hadoop" > hello.txt
+hdfs dfs -put hello.txt /user/hduser/
+
+# List files in HDFS
+hdfs dfs -ls /user/hduser
+
+# Read file from HDFS
+hdfs dfs -cat /user/hduser/hello.txt
+
+# after launching web ui (9870)
+
+follow bellow for 8808 port
+AWS console → EC2 → Security Groups attached to your instance.
+
+Make sure inbound rules allow:
+
+Protocol	Port	Source
+TCP	8088	0.0.0.0/0 (or your IP)
+curl http://54.176.77.46:8088
+sudo ufw status
+sudo ufw enable
+sudo ufw allow 8088/tcp
+sudo ufw reload
+cat $HADOOP_HOME/logs/yarn-hduser-resourcemanager-*.log | tail -n 50
+cat $HADOOP_HOME/logs/hadoop-hduser-namenode-*.log | tail -n 50
+http:// public ip:8808 (yarn resource manager)
+curl -v http://publicip:8088
